@@ -1,0 +1,351 @@
+{
+  "character": "bear",
+  "displayName": "小白熊",
+  "canvasSize": [
+    1024,
+    1024
+  ],
+  "recommendedDisplaySize": [
+    260,
+    260
+  ],
+  "renderOrder": [
+    "paw_wave",
+    "body",
+    "bell",
+    "ear_left",
+    "ear_right",
+    "head_group"
+  ],
+  "hierarchy": {
+    "body": {
+      "parent": null,
+      "pivotCanvas": [
+        500,
+        915
+      ]
+    },
+    "paw_wave": {
+      "parent": "body",
+      "pivotCanvas": [
+        662,
+        658
+      ]
+    },
+    "bell": {
+      "parent": "body",
+      "pivotCanvas": [
+        563,
+        635
+      ]
+    },
+    "head_group": {
+      "parent": "body",
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "openEyeStack": [
+        "head_open_sclera",
+        "pupil_left",
+        "pupil_right",
+        "head_open_frame"
+      ],
+      "expressions": {
+        "open": "head_open",
+        "closed": "head_closed",
+        "happy": "head_happy"
+      }
+    },
+    "ear_left": {
+      "parent": "head_group",
+      "pivotCanvas": [
+        312,
+        405
+      ]
+    },
+    "ear_right": {
+      "parent": "head_group",
+      "pivotCanvas": [
+        615,
+        315
+      ]
+    }
+  },
+  "eyeTracking": {
+    "enabled": true,
+    "maxOffsetPx": [
+      6.5,
+      4.5
+    ],
+    "left": {
+      "pupilPart": "pupil_left",
+      "socketCenterCanvas": [
+        408,
+        482
+      ],
+      "socketRadii": [
+        37,
+        36
+      ],
+      "socketAngleDeg": -8
+    },
+    "right": {
+      "pupilPart": "pupil_right",
+      "socketCenterCanvas": [
+        590,
+        427
+      ],
+      "socketRadii": [
+        35,
+        36
+      ],
+      "socketAngleDeg": -8
+    }
+  },
+  "gazeParallax": {
+    "headTranslatePx": [
+      6.0,
+      4.5
+    ],
+    "headTiltDeg": 5.5,
+    "earParallaxPx": [
+      -4.5,
+      -3.0
+    ],
+    "bodyLeanDeg": 2.0,
+    "bellInertiaScale": 1.3,
+    "smoothingLerp": 0.14
+  },
+  "parts": {
+    "paw_wave": {
+      "file": "paw_wave.png",
+      "x": 641,
+      "y": 518,
+      "width": 153,
+      "height": 192,
+      "pivotCanvas": [
+        662,
+        658
+      ],
+      "pivotLocal": [
+        21,
+        140
+      ]
+    },
+    "body": {
+      "file": "body.png",
+      "x": 269,
+      "y": 533,
+      "width": 539,
+      "height": 424,
+      "pivotCanvas": [
+        500,
+        915
+      ],
+      "pivotLocal": [
+        231,
+        382
+      ]
+    },
+    "bell": {
+      "file": "bell.png",
+      "x": 538,
+      "y": 622,
+      "width": 61,
+      "height": 75,
+      "pivotCanvas": [
+        563,
+        635
+      ],
+      "pivotLocal": [
+        25,
+        13
+      ]
+    },
+    "ear_left": {
+      "file": "ear_left.png",
+      "x": 215,
+      "y": 313,
+      "width": 156,
+      "height": 176,
+      "pivotCanvas": [
+        312,
+        405
+      ],
+      "pivotLocal": [
+        97,
+        92
+      ]
+    },
+    "ear_right": {
+      "file": "ear_right.png",
+      "x": 537,
+      "y": 233,
+      "width": 154,
+      "height": 144,
+      "pivotCanvas": [
+        615,
+        315
+      ],
+      "pivotLocal": [
+        78,
+        82
+      ]
+    },
+    "head_open": {
+      "file": "head_open.png",
+      "x": 274,
+      "y": 249,
+      "width": 443,
+      "height": 396,
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "pivotLocal": [
+        241,
+        351
+      ]
+    },
+    "head_open_sclera": {
+      "file": "head_open_sclera.png",
+      "x": 274,
+      "y": 249,
+      "width": 443,
+      "height": 396,
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "pivotLocal": [
+        241,
+        351
+      ]
+    },
+    "head_open_frame": {
+      "file": "head_open_frame.png",
+      "x": 274,
+      "y": 249,
+      "width": 443,
+      "height": 396,
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "pivotLocal": [
+        241,
+        351
+      ]
+    },
+    "pupil_left": {
+      "file": "pupil_left.png",
+      "x": 379,
+      "y": 446,
+      "width": 71,
+      "height": 75,
+      "pivotCanvas": [
+        414,
+        483
+      ],
+      "pivotLocal": [
+        35,
+        37
+      ]
+    },
+    "pupil_right": {
+      "file": "pupil_right.png",
+      "x": 551,
+      "y": 392,
+      "width": 67,
+      "height": 73,
+      "pivotCanvas": [
+        584,
+        428
+      ],
+      "pivotLocal": [
+        33,
+        36
+      ]
+    },
+    "head_closed": {
+      "file": "head_closed.png",
+      "x": 274,
+      "y": 249,
+      "width": 443,
+      "height": 396,
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "pivotLocal": [
+        241,
+        351
+      ]
+    },
+    "head_happy": {
+      "file": "head_happy.png",
+      "x": 274,
+      "y": 249,
+      "width": 443,
+      "height": 396,
+      "pivotCanvas": [
+        515,
+        600
+      ],
+      "pivotLocal": [
+        241,
+        351
+      ]
+    }
+  },
+  "fullFallback": {
+    "open": "full_open.png",
+    "closed": "full_closed.png",
+    "happy": "full_happy.png"
+  },
+  "animationPresets": {
+    "idle": {
+      "breathScaleY": 0.018,
+      "breathPeriodMs": 2800,
+      "headTiltDeg": 2.2,
+      "pawWaveDeg": 5.0,
+      "earWiggleDeg": 3.0,
+      "bellSwingDeg": 4.0,
+      "blinkIntervalMs": [
+        2800,
+        5500
+      ],
+      "blinkDurationMs": 140
+    },
+    "wave": {
+      "pawWaveDeg": 15.0,
+      "pawSpeedHz": 2.4,
+      "headTiltDeg": 5.0,
+      "earWiggleDeg": 6.0,
+      "bellSwingDeg": 10.0,
+      "expression": "happy"
+    },
+    "happy": {
+      "bouncePx": 16,
+      "pawWaveDeg": 14.0,
+      "headTiltDeg": 5.5,
+      "earWiggleDeg": 8.0,
+      "bellSwingDeg": 14.0,
+      "expression": "happy"
+    },
+    "sleep": {
+      "breathScaleY": 0.025,
+      "breathPeriodMs": 4200,
+      "headNodDeg": 5.5,
+      "expression": "closed"
+    },
+    "drag": {
+      "maxTiltDeg": 16.0,
+      "springStiffness": 180,
+      "springDamping": 14,
+      "pawWaveDeg": 16.0,
+      "bellSwingDeg": 20.0
+    }
+  }
+}

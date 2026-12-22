@@ -1,0 +1,12 @@
+(() => {
+ const bubble=document.querySelector('#bubble'),quotes=['你来啦，我一直在这里等你～','今天也想和你贴贴！','摸摸头，给你一点好运。','我们一起休息一下吧？','你是我最喜欢的人！'];let locked=false,dragging=false,lastX=0,lastTime=0;
+ function say(text){bubble.textContent=text;bubble.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>bubble.classList.remove('show'),2200);}
+ function action(mode){window.rigEngine.act(mode);if(mode==='sleep'){say('晚安啦…');return;}say(quotes[Math.floor(Math.random()*quotes.length)]);}
+ window.petAPI.on('pet:init',d=>{locked=!!d.locked;window.rigEngine.loadCharacter(d.character);});window.petAPI.on('pet:gaze',d=>window.rigEngine.gaze(d.nx,d.ny));window.petAPI.on('pet:action',action);window.petAPI.on('pet:sleep',()=>window.rigEngine.act('sleep'));window.petAPI.on('pet:resume',()=>window.rigEngine.start());window.petAPI.on('pet:hidden',()=>window.rigEngine.stop());window.petAPI.on('pet:locked',v=>locked=v);window.petAPI.on('pet:character',id=>window.rigEngine.loadCharacter(id));window.petAPI.on('pet:notice',say);
+ const canvas=window.rigEngine.canvas;
+ canvas.addEventListener('mousemove',e=>{window.petAPI.activity();try{const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*canvas.width),y=Math.floor((e.clientY-r.top)/r.height*canvas.height),hit=window.rigEngine.ctx.getImageData(x,y,1,1).data[3]>15;window.petAPI.mouseThrough(!hit&&!dragging);}catch{}if(dragging){const t=performance.now(),dx=e.screenX-lastX,dt=Math.max(1,t-lastTime);window.petAPI.moveWindow(e.movementX,e.movementY);const v=dx/dt*16;window.rigEngine.velocity(v);window.rigEngine.state.dragTilt=Math.max(-16,Math.min(16,v*4));lastX=e.screenX;lastTime=t;}});
+ canvas.addEventListener('mousedown',e=>{window.petAPI.activity();if(e.button===2){window.petAPI.contextMenu();return;}if(e.button===0&&!locked){dragging=true;lastX=e.screenX;lastTime=performance.now();window.rigEngine.drag(true);}});
+ window.addEventListener('mouseup',e=>{if(dragging){dragging=false;window.rigEngine.drag(false);}});
+ canvas.addEventListener('click',e=>{if(e.detail>1){window.petAPI.openChat();return;}action('wave');});canvas.addEventListener('dblclick',e=>{e.preventDefault();window.petAPI.openChat();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ window.addEventListener('blur',()=>{if(!dragging)window.petAPI.mouseThrough(true);});window.addEventListener('keydown',e=>{if(e.key==='Escape')window.petAPI.mouseThrough(true);});
+})();

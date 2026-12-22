@@ -1,0 +1,1 @@
+document.querySelector('#form').addEventListener('submit',async e=>{e.preventDefault();const r=await window.petAPI.activate(document.querySelector('#code').value);if(!r.ok){document.querySelector('#error').textContent=r.error;return;}window.close();});
