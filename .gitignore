@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.log
 .DS_Store
+bear_rig_assets.zip
