@@ -99,12 +99,23 @@ ipcMain.handle('app:chat', async (_e, messages) => {
   lastActivity = Date.now();
   const cfg = defaults.BUILTIN_API_CONFIG;
   if (!cfg.apiKey || cfg.apiKey.startsWith('<')) throw new Error('请先在 config.default.js 配置 API Key');
-  const response = await fetch(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` }, body: JSON.stringify({ model: cfg.model, messages, stream: false }) });
+  const response = await fetch(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` }, body: JSON.stringify({ model: cfg.model, messages, stream: true }) });
   if (!response.ok) throw new Error(`API 请求失败 (${response.status})：${(await response.text()).slice(0, 300)}`);
-  const data = await response.json(); const answer = data.choices?.[0]?.message?.content || '我刚才走神啦，再说一次好吗？';
+  let answer = '';
+  if (response.body?.getReader) {
+    const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, { stream: true }); const lines = buffer.split(/\r?\n/); buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue; const payload = line.slice(5).trim(); if (payload === '[DONE]') continue;
+        try { const delta = JSON.parse(payload).choices?.[0]?.delta?.content || ''; if (delta) { answer += delta; chatWindow?.webContents.send('chat:delta', delta); } } catch {}
+      }
+    }
+  }
+  if (!answer) { const data = await response.json().catch(() => ({})); answer = data.choices?.[0]?.message?.content || '我刚才走神啦，再说一次好吗？'; chatWindow?.webContents.send('chat:delta', answer); }
   chatHistory = [...chatHistory, ...messages.slice(-1), { role: 'assistant', content: answer }].slice(-100); writeJson(historyPath(), chatHistory);
-  petWindow?.webContents.send('pet:action', 'happy'); return answer;
-});
+  petWindow?.webContents.send('pet:action', 'happy'); return answer;});
 ipcMain.on('pet:context-menu', () => { if (petWindow) popupMenu().popup({ window: petWindow }); });
 ipcMain.on('pet:open-chat', openChat);
 ipcMain.on('pet:activity', () => { lastActivity = Date.now(); });
@@ -113,3 +124,4 @@ ipcMain.on('pet:dragging', (_e, dragging) => { if (petWindow) petWindow.webConte
 ipcMain.on('pet:move-window', (_e, dx, dy) => { if (!petWindow || state.locked) return; const b = petWindow.getBounds(); petWindow.setPosition(b.x + Math.round(dx), b.y + Math.round(dy)); });
 ipcMain.on('pet:action', (_e, action) => { lastActivity = Date.now(); petWindow?.webContents.send('pet:action', action); });
 ipcMain.on('pet:select-character', (_e, id) => { if (characterDirs().includes(id)) { state.character = id; saveState(); petWindow?.webContents.send('pet:character', id); } });
+
