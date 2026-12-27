@@ -1,6 +1,6 @@
 {
   "name": "desktop-pet-gift",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "A little desktop pet gift",
   "main": "main.js",
   "author": "",
@@ -14,7 +14,9 @@
   },
   "devDependencies": {
     "electron": "^34.3.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "three": "^0.173.0"
   },
   "build": {
     "appId": "com.gift.desktoppet",
@@ -31,6 +33,7 @@
       "package.json"
     ],
     "win": {
+      "artifactName": "desktop-pet-gift-setup-${version}.${ext}",
       "target": [
         {
           "target": "nsis",

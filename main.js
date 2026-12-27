@@ -4,8 +4,8 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const defaults = require('./config.default');
 
-let petWindow, chatWindow, activateWindow, tray;
-let state = { activated: false, character: 'bear', alwaysOnTop: true, locked: false, visible: true, x: null, y: null };
+let petWindow, chatWindow, tray;
+let state = { character: 'bear', alwaysOnTop: true, locked: false, visible: true, x: null, y: null };
 let chatHistory = [];
 let lastActivity = Date.now();
 const dataDir = () => app.getPath('userData');
@@ -14,17 +14,13 @@ const historyPath = () => path.join(dataDir(), 'chat_history.json');
 function writeJson(file, value) { fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value, null, 2), 'utf8'); }
 function loadData() {
   try { state = { ...state, ...JSON.parse(fs.readFileSync(configPath(), 'utf8')) }; } catch {}
+  delete state.activated;
   try { chatHistory = JSON.parse(fs.readFileSync(historyPath(), 'utf8')); if (!Array.isArray(chatHistory)) chatHistory = []; } catch {}
 }
 function saveState() { if (petWindow && !petWindow.isDestroyed()) { const b = petWindow.getBounds(); state.x = b.x; state.y = b.y; } writeJson(configPath(), state); }
 function characterDirs() {
   const root = path.join(__dirname, 'assets');
   return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(x => x.isDirectory() && fs.existsSync(path.join(root, x.name, 'rig.json'))).map(x => x.name) : [];
-}
-function showActivate() {
-  if (activateWindow && !activateWindow.isDestroyed()) return;
-  activateWindow = new BrowserWindow({ width: 360, height: 260, resizable: false, frame: false, alwaysOnTop: true, backgroundColor: '#fff9f5', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
-  activateWindow.loadFile(path.join(__dirname, 'renderer/activate.html'));
 }
 function createPet() {
   const bounds = state.x == null ? { x: undefined, y: undefined } : { x: state.x, y: state.y };
@@ -40,8 +36,8 @@ function createPet() {
   setInterval(() => {
     if (!petWindow || petWindow.isDestroyed() || !petWindow.isVisible()) return;
     const cursor = screen.getCursorScreenPoint(); const b = petWindow.getBounds();
-    const nx = Math.max(-1, Math.min(1, (cursor.x - (b.x + b.width / 2)) / 450));
-    const ny = Math.max(-1, Math.min(1, (cursor.y - (b.y + b.height / 2)) / 450));
+    const nx = Math.max(-1, Math.min(1, (cursor.x - (b.x + b.width / 2)) / 180));
+    const ny = Math.max(-1, Math.min(1, (cursor.y - (b.y + b.height / 2)) / 180));
     petWindow.webContents.send('pet:gaze', { nx, ny });
   }, 50);
   setInterval(() => { if (Date.now() - lastActivity > 5 * 60 * 1000) petWindow?.webContents.send('pet:sleep'); }, 15000);
@@ -56,8 +52,15 @@ function openChat() {
 function popupMenu() {
   const chars = characterDirs();
   const template = [
-    { label: '打开聊天', click: openChat }, { label: '开心一下', click: () => petWindow?.webContents.send('pet:action', 'wave') },
-    { label: '哄它睡觉', click: () => petWindow?.webContents.send('pet:action', 'sleep') },
+    { label: '打开聊天', click: openChat }, { label: '开心一下', click: () => petWindow?.webContents.send('pet:action', 'happy') },
+    { label: '动作', submenu: [
+      { label: '挥挥手', click: () => petWindow?.webContents.send('pet:action', 'wave') },
+      { label: '跳舞', click: () => petWindow?.webContents.send('pet:action', 'dance') },
+      { label: '抱抱自己', click: () => petWindow?.webContents.send('pet:action', 'hug') },
+      { label: '转个圈', click: () => petWindow?.webContents.send('pet:action', 'spin') },
+      { label: '蹦一下', click: () => petWindow?.webContents.send('pet:action', 'jump') },
+      { label: '哄它睡觉', click: () => petWindow?.webContents.send('pet:action', 'sleep') }
+    ] },
     { label: '切换角色', submenu: chars.length ? chars.map(id => ({ label: ({bear:'小白熊',pig:'小猪',rabbit:'小兔'}[id] || id), type: 'radio', checked: state.character === id, click: () => { state.character = id; saveState(); petWindow?.webContents.send('pet:character', id); } })) : [{ label: '没有找到角色素材', enabled: false }] },
     { type: 'checkbox', label: '始终置顶', checked: !!state.alwaysOnTop, click: item => { state.alwaysOnTop = item.checked; petWindow?.setAlwaysOnTop(item.checked, 'screen-saver'); saveState(); } },
     { type: 'checkbox', label: '锁定位置', checked: !!state.locked, click: item => { state.locked = item.checked; saveState(); petWindow?.webContents.send('pet:locked', state.locked); } },
@@ -81,16 +84,11 @@ app.whenReady().then(() => {
   autoUpdater.on('update-downloaded', () => { autoUpdater.quitAndInstall(false, true); });
   autoUpdater.on('error', err => petWindow?.webContents.send('pet:notice', `更新失败：${err.message}`));
   createPet(); makeTray();
-  if (!state.activated) setTimeout(showActivate, 500);
   setTimeout(checkUpdates, 5000);
   app.on('activate', () => petWindow?.show());
 });
 app.on('before-quit', saveState);
 
-ipcMain.handle('app:activate', (_e, code) => {
-  if (code !== defaults.ACTIVATION_CODE || code.startsWith('<')) return { ok: false, error: '激活码不正确，或尚未在 config.default.js 设置激活码' };
-  state.activated = true; saveState(); activateWindow?.close(); return { ok: true };
-});
 ipcMain.handle('app:api-config', () => defaults.BUILTIN_API_CONFIG);
 ipcMain.handle('app:persona', () => defaults.PERSONAS[state.character] || defaults.PERSONAS.bear);
 ipcMain.handle('app:history', () => chatHistory);
