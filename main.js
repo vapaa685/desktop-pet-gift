@@ -4,7 +4,7 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const defaults = require('./config.default');
 
-let petWindow, chatWindow, tray;
+let petWindow, chatWindow, tray, draggingWindow = false, saveStateTimer = null;
 const singleInstanceLock = app.requestSingleInstanceLock();
 if (!singleInstanceLock) {
   app.quit();
@@ -21,7 +21,7 @@ function loadData() {
   delete state.activated;
   try { chatHistory = JSON.parse(fs.readFileSync(historyPath(), 'utf8')); if (!Array.isArray(chatHistory)) chatHistory = []; } catch {}
 }
-function saveState() { if (petWindow && !petWindow.isDestroyed()) { const b = petWindow.getBounds(); state.x = b.x; state.y = b.y; } writeJson(configPath(), state); }
+function saveState() { if (saveStateTimer) clearTimeout(saveStateTimer); saveStateTimer = setTimeout(() => { if (petWindow && !petWindow.isDestroyed()) { const b = petWindow.getBounds(); state.x = b.x; state.y = b.y; } writeJson(configPath(), state); saveStateTimer = null; }, 120); }
 function characterDirs() {
   const root = path.join(__dirname, 'assets');
   return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(x => x.isDirectory() && fs.existsSync(path.join(root, x.name, 'rig.json'))).map(x => x.name) : [];
@@ -36,7 +36,7 @@ function createPet() {
   petWindow.setAlwaysOnTop(!!state.alwaysOnTop, 'screen-saver');
   petWindow.loadFile(path.join(__dirname, 'renderer/index.html'));
   petWindow.webContents.on('did-finish-load', () => petWindow.webContents.send('pet:init', { character: state.character, characters: characterDirs(), locked: state.locked }));
-  petWindow.on('move', saveState);
+  petWindow.on('move', () => { if (!draggingWindow) saveState(); });
   petWindow.on('closed', () => { petWindow = null; });
   petWindow.on('blur', () => {});
   petWindow.show(); state.visible = true;
@@ -139,9 +139,9 @@ ipcMain.on('pet:context-menu', () => { if (petWindow) popupMenu().popup({ window
 ipcMain.on('pet:open-chat', openChat);
 ipcMain.on('pet:activity', () => { lastActivity = Date.now(); });
 ipcMain.on('pet:mouse-through', (_e, ignore) => { if (petWindow && !petWindow.isDestroyed()) petWindow.setIgnoreMouseEvents(!!ignore, { forward: true }); });
-ipcMain.on('pet:dragging', (_e, dragging) => { if (petWindow) petWindow.webContents.send('pet:dragging', !!dragging); });
+ipcMain.on('pet:dragging', (_e, dragging) => { draggingWindow = !!dragging; if (!draggingWindow) saveState(); if (petWindow) petWindow.webContents.send('pet:dragging', !!dragging); });
 ipcMain.on('pet:move-window', (_e, dx, dy) => { if (!petWindow || state.locked) return; const b = petWindow.getBounds(); petWindow.setPosition(b.x + Math.round(dx), b.y + Math.round(dy)); });
-ipcMain.on('pet:set-window-position', (_e, x, y) => { if (!petWindow || state.locked || !Number.isFinite(x) || !Number.isFinite(y)) return; petWindow.setPosition(Math.round(x), Math.round(y)); });
+ipcMain.on('pet:set-window-position', (_e, x, y) => { if (!petWindow || state.locked || !Number.isFinite(x) || !Number.isFinite(y)) return; petWindow.setPosition(Math.round(x), Math.round(y), false); });
 ipcMain.on('pet:action', (_e, action) => { lastActivity = Date.now(); petWindow?.webContents.send('pet:action', action); });
 ipcMain.on('pet:select-character', (_e, id) => { if (characterDirs().includes(id)) { state.character = id; saveState(); petWindow?.webContents.send('pet:character', id); } });
 
