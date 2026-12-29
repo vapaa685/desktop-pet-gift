@@ -5,6 +5,10 @@ const { autoUpdater } = require('electron-updater');
 const defaults = require('./config.default');
 
 let petWindow, chatWindow, tray;
+const singleInstanceLock = app.requestSingleInstanceLock();
+if (!singleInstanceLock) {
+  app.quit();
+}
 let state = { character: 'bear', alwaysOnTop: true, locked: false, visible: true, x: null, y: null };
 let chatHistory = [];
 let lastActivity = Date.now();
@@ -85,7 +89,14 @@ function checkUpdates() {
   if (!pub.owner || pub.owner.startsWith('<') || !pub.repo || pub.repo.startsWith('<')) { if (petWindow) petWindow.webContents.send('pet:notice', '请先在 package.json 填写 GitHub owner 和 repo'); return; }
   autoUpdater.checkForUpdates().catch(err => petWindow?.webContents.send('pet:notice', `检查更新失败：${err.message}`));
 }
+app.on('second-instance', () => {
+  if (petWindow && !petWindow.isDestroyed()) {
+    petWindow.show();
+    petWindow.focus();
+  }
+});
 app.whenReady().then(() => {
+  if (!singleInstanceLock) return;
   loadData();
   autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-downloaded', () => { autoUpdater.quitAndInstall(false, true); });
