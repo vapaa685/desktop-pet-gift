@@ -74,7 +74,14 @@ function makeTray() {
   tray = new Tray(icon); tray.setToolTip('桌面小伙伴'); tray.setContextMenu(popupMenu()); tray.on('double-click', () => { if (!petWindow) return; petWindow.show(); state.visible = true; });
 }
 function checkUpdates() {
-  const pub = require('./package.json').build.publish[0];
+  // The packaged app's package.json may omit electron-builder's build metadata.
+  // Treat that as an unavailable update source instead of crashing the main process.
+  const publish = require('./package.json').build?.publish;
+  const pub = Array.isArray(publish) ? publish[0] : null;
+  if (!pub) {
+    petWindow?.webContents.send('pet:notice', '当前版本未配置更新源');
+    return;
+  }
   if (!pub.owner || pub.owner.startsWith('<') || !pub.repo || pub.repo.startsWith('<')) { if (petWindow) petWindow.webContents.send('pet:notice', '请先在 package.json 填写 GitHub owner 和 repo'); return; }
   autoUpdater.checkForUpdates().catch(err => petWindow?.webContents.send('pet:notice', `检查更新失败：${err.message}`));
 }
