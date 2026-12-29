@@ -27,7 +27,10 @@ function characterDirs() {
   return fs.existsSync(root) ? fs.readdirSync(root, { withFileTypes: true }).filter(x => x.isDirectory() && fs.existsSync(path.join(root, x.name, 'rig.json'))).map(x => x.name) : [];
 }
 function createPet() {
-  const bounds = state.x == null ? { x: undefined, y: undefined } : { x: state.x, y: state.y };
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const safeX = state.x == null ? undefined : Math.max(display.x, Math.min(state.x, display.x + display.width - 260));
+  const safeY = state.y == null ? undefined : Math.max(display.y, Math.min(state.y, display.y + display.height - 260));
+  const bounds = safeX == null || safeY == null ? { x: undefined, y: undefined } : { x: safeX, y: safeY };
   petWindow = new BrowserWindow({ ...bounds, width: 260, height: 260, useContentSize: true, frame: false, transparent: true, resizable: false, alwaysOnTop: !!state.alwaysOnTop, skipTaskbar: true, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   petWindow.setAlwaysOnTop(!!state.alwaysOnTop, 'screen-saver');
@@ -138,6 +141,7 @@ ipcMain.on('pet:activity', () => { lastActivity = Date.now(); });
 ipcMain.on('pet:mouse-through', (_e, ignore) => { if (petWindow && !petWindow.isDestroyed()) petWindow.setIgnoreMouseEvents(!!ignore, { forward: true }); });
 ipcMain.on('pet:dragging', (_e, dragging) => { if (petWindow) petWindow.webContents.send('pet:dragging', !!dragging); });
 ipcMain.on('pet:move-window', (_e, dx, dy) => { if (!petWindow || state.locked) return; const b = petWindow.getBounds(); petWindow.setPosition(b.x + Math.round(dx), b.y + Math.round(dy)); });
+ipcMain.on('pet:set-window-position', (_e, x, y) => { if (!petWindow || state.locked || !Number.isFinite(x) || !Number.isFinite(y)) return; petWindow.setPosition(Math.round(x), Math.round(y)); });
 ipcMain.on('pet:action', (_e, action) => { lastActivity = Date.now(); petWindow?.webContents.send('pet:action', action); });
 ipcMain.on('pet:select-character', (_e, id) => { if (characterDirs().includes(id)) { state.character = id; saveState(); petWindow?.webContents.send('pet:character', id); } });
 
